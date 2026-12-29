@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A garden for you</title>
+<meta name="claude:search" content="An animated 3D New Year flower gift. A heart-shaped daisy garden opens under the stars, the view dives through blooms and butterflies, and petals gather into a yellow heart. A digital bouquet.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0b2a;color:#fff;font-family:Poppins,system-ui,sans-serif}
+canvas{position:fixed;inset:0}
+.t{position:fixed;left:0;right:0;bottom:calc(14% + env(safe-area-inset-bottom,0px));padding:0 22px;text-align:center;text-shadow:0 2px 12px #000,0 0 6px #000;opacity:0;transition:opacity 1.4s,filter 1.4s,transform 1.4s;pointer-events:none}
+.t:not(.on){transform:translateY(16px)}.t.on{opacity:1}
+.t::before{content:'';position:absolute;z-index:-1;inset:-36px 8%;background:radial-gradient(closest-side,#070516d9,#0000)}
+#a{font-size:clamp(15px,3.6vmin,30px)}
+#b{font:italic 600 clamp(28px,7vmin,60px) 'Cormorant Garamond',Georgia,serif}
+#go{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(5% + env(safe-area-inset-bottom,0px));white-space:nowrap;font:600 16px Poppins,system-ui,sans-serif;border:0;border-radius:99px;padding:14px 26px;background:#ffd60a;color:#3d2500;cursor:pointer}
+#go:focus-visible{outline:3px solid #fff}
+[hidden]{display:none}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0000 55%,#0209 100%)}
+.t,#go{z-index:1}
+</style>
+</head>
+<body>
+<div class="t" id="a"><b>I wanted to give you flowers.</b><br>So I grew you a garden of daisies 🌼</div>
+<div class="t" id="b"></div>
+<button id="go">Open your garden</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const HER_NAME = ""; // her name or nickname
+
+const T3=THREE, $=id=>document.getElementById(id);
+const R=(a=1,b=0)=>b+Math.random()*(a-b);
+const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}, mix=(a,b,k)=>a+(b-a)*k;
+const heart=t=>[16*Math.sin(t)**3,13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)];
+const ren=new T3.WebGLRenderer({antialias:true});const cap=Math.min(devicePixelRatio,1.5,Math.sqrt(1.3e6/(innerWidth*innerHeight)));ren.setPixelRatio(cap);document.body.prepend(ren.domElement);
+const scene=new T3.Scene();scene.fog=new T3.Fog(0x141038,100,200);
+const sky=document.createElement('canvas');sky.width=4;sky.height=256;{const x=sky.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#050416');g.addColorStop(.6,'#141038');g.addColorStop(1,'#32205a');x.fillStyle=g;x.fillRect(0,0,4,256)}
+scene.background=new T3.CanvasTexture(sky);
+const rim=new T3.DirectionalLight(0x8fa8ff,.4);rim.position.set(-12,8,-14);scene.add(rim);
+const cam=new T3.PerspectiveCamera(50,1,.5,500);scene.add(cam);
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+onresize=size;size();
+scene.add(new T3.HemisphereLight(0xfff6da,0x38406a,.85));
+const sun=new T3.DirectionalLight(0xffe2b0,.45);sun.position.set(8,20,10);scene.add(sun);
+
+// flower built from curved, creased petals
+function flower(base,tip,mid,rings,w){
+ const U=[],P=[],C=[],I=[],a=new T3.Color(base),b=new T3.Color(tip),m=new T3.Color(mid),c=new T3.Color();
+ rings.forEach(([n,len,lift],ring)=>{for(let k=0;k<n;k++){const an=(k+ring*.5)/n*6.283+R(.08,-.08),L=len*R(1.06,.9),o=P.length/3;
+  for(let u=0;u<=3;u++)for(let v=-1;v<=1;v++){const f=u/3,r=.15+f*L*(v?.95:1),h=v*w*Math.pow(Math.sin(Math.PI*(.1+.86*f)),.5);
+   P.push(Math.cos(an)*r-Math.sin(an)*h,lift*f*f+(v?.05:-.02)+ring*.04,Math.sin(an)*r+Math.cos(an)*h);
+   U.push(f*.5,(v+1)/2);c.copy(a).lerp(b,f).multiplyScalar(v?1:.86);C.push(c.r,c.g,c.b)}
+  for(let u=0;u<3;u++)for(let v=0;v<2;v++){const p=o+u*3+v;I.push(p,p+1,p+3,p+1,p+4,p+3)}}});
+ if(mid!==null){const s=new T3.SphereGeometry(.32,8,3,0,6.283,0,1.57),o=P.length/3,q=s.attributes.position;
+  for(let i=0;i<q.count;i++){U.push(.75+q.getX(i)*.75,.5+q.getZ(i)*1.5);P.push(q.getX(i),q.getY(i)*.7+.08,q.getZ(i));c.copy(m).multiplyScalar(R(1.5,1.1));C.push(c.r,c.g,c.b)}
+  for(const i of s.index.array)I.push(i+o)}
+ const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('color',new T3.Float32BufferAttribute(C,3));
+ g.setAttribute('uv',new T3.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g}
+const veins=document.createElement('canvas');veins.width=256;veins.height=128;{const x=veins.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);
+ for(let i=-4;i<=4;i++){x.strokeStyle=i%2?'#d9d0c0':'#eee6d8';x.lineWidth=2;x.beginPath();x.moveTo(0,64+i*5);x.quadraticCurveTo(64,64+i*18,128,64+i*9);x.stroke()}
+ x.fillStyle='#4a3418';x.fillRect(128,0,128,128);for(let i=1;i<150;i++){const r=62*Math.sqrt(i/150),a=i*2.4;x.fillStyle=i>80?'#fff1b0':'#b48a50';x.beginPath();x.arc(192+r*Math.cos(a),64+r*Math.sin(a),3.6,0,7);x.fill()}}
+const wind={value:0},grow={value:0};
+function sway(m,g=grow){m.onBeforeCompile=sh=>{sh.uniforms.T=wind;sh.uniforms.G=g;sh.vertexShader='uniform float T,G;\n'+sh.vertexShader.replace('#include <project_vertex>',
+ 'vec4 wp=instanceMatrix*vec4(transformed,1.);wp.x+=sin(T*1.4+instanceMatrix[3].x*.4+instanceMatrix[3].z*.3)*.09*wp.y;vec3 root=vec3(instanceMatrix[3].x,0.,instanceMatrix[3].z);float q=clamp(G-length(root.xz)*.09,0.,1.)-1.;wp.xyz=mix(root,wp.xyz,1.+2.7*q*q*q+1.7*q*q);vec4 mvPosition=modelViewMatrix*wp;gl_Position=projectionMatrix*mvPosition;')};return m}
+const mat=sway(new T3.MeshLambertMaterial({vertexColors:true,map:new T3.CanvasTexture(veins),side:T3.DoubleSide,emissive:0x1c1200}));
+const garden=[];
+const D=new T3.Object3D();
+function field(geo,n,place,material=mat){const m=new T3.InstancedMesh(geo,material,n);
+ for(let i=0;i<n;i++){D.position.set(0,0,0);D.rotation.set(0,0,0);D.scale.set(1,1,1);place(D,i);D.updateMatrix();m.setMatrixAt(i,D.matrix)}m.frustumCulled=false;garden.push(m);scene.add(m);return m}
+
+const stems=[];
+function bloomAt(d,x,z,s){d.position.set(x,R(2.2,.7),z);d.rotation.set(R(.4,-.4),R(6.28),R(.4,-.4));d.scale.setScalar(s);stems.push(d.position.clone())}
+const inside=(d,s)=>{const[x,y]=heart(R(6.283)),k=Math.sqrt(R())*.94;bloomAt(d,x*k+R(.4,-.4),-y*k+R(.4,-.4),s)};
+const daisy=flower('#f29b00','#ffe93b','#8a4a00',[[12,1,.14],[10,.82,.36]],.175);
+field(daisy,380,d=>inside(d,R(1.35,.9)));
+field(daisy,150,(d,i)=>{const[x,y]=heart(i/150*6.283);bloomAt(d,x,-y,R(1.4,1.15))});
+for(const[a,b]of[['#a5124f','#ff9fc6'],['#5b1e8c','#d8a6f2'],['#c43d00','#ffc078'],['#d9cbb0','#ffffff']])
+ field(flower(a,b,'#e9a400',[[8,.9,.55],[7,.65,.7],[5,.4,.75]],.32),45,d=>inside(d,R(1.15,.8)));
+field(new T3.CylinderGeometry(.05,.07,1,4).translate(0,.5,0),stems.length,(d,i)=>{const p=stems[i];d.position.set(p.x,0,p.z);d.scale.y=p.y},sway(new T3.MeshLambertMaterial({color:0x2f7a3c})));
+field(flower('#0c3a22','#4c9a4a',null,[[5,1.5,.5]],.5),500,d=>{d.position.set(R(30,-30),R(.3),R(30,-30));d.rotation.y=R(6.28);d.scale.setScalar(R(2,1))});
+
+function canvasTex(draw){const c=document.createElement('canvas');c.width=c.height=128;draw(c.getContext('2d'));return new T3.CanvasTexture(c)}
+const ground=new T3.Mesh(new T3.CircleGeometry(90,40).rotateX(-1.5708),new T3.MeshLambertMaterial({color:0x0f2a22}));ground.position.y=-.05;garden.push(ground);scene.add(ground);
+const blade=new T3.BufferGeometry();blade.setAttribute('position',new T3.Float32BufferAttribute([-.07,0,0,.07,0,0,.22,1,.12],3));blade.computeVertexNormals();
+const grass=field(blade,2000,d=>{const r=28*Math.sqrt(R()),a=R(6.283);d.position.set(Math.cos(a)*r,0,Math.sin(a)*r);d.rotation.y=R(6.28);d.scale.set(1,R(1.3,.4),1)},sway(new T3.MeshLambertMaterial({side:T3.DoubleSide}),{value:99}));
+{const k=new T3.Color();for(let i=0;i<2000;i++)grass.setColorAt(i,k.setHSL(R(.38,.27),.55,R(.34,.16)))}
+const wingGeo=new T3.PlaneGeometry(1,1.2).translate(.5,0,0).rotateX(-Math.PI/2);
+const wingMats=[['#ffd21f','#c46a00'],['#8fe8ff','#155bc0'],['#ff9ccc','#a8136f']].map(([a,b])=>new T3.MeshBasicMaterial({side:T3.DoubleSide,alphaTest:.5,map:canvasTex(x=>{
+ const g=x.createRadialGradient(0,64,4,0,64,125);g.addColorStop(0,b);g.addColorStop(.65,a);g.addColorStop(1,b);x.fillStyle=g;x.strokeStyle='#1c0d08';x.lineWidth=6;
+ x.beginPath();x.moveTo(2,60);x.bezierCurveTo(30,-5,130,-8,122,30);x.bezierCurveTo(116,62,60,66,30,68);x.bezierCurveTo(112,70,96,126,60,124);x.bezierCurveTo(30,122,10,90,2,74);x.closePath();x.fill();x.stroke();
+ x.lineWidth=1.5;for(const[u,v]of[[112,24],[104,48],[80,62],[82,100],[52,112]]){x.beginPath();x.moveTo(2,66);x.quadraticCurveTo(u*.5,v,u,v);x.stroke()}})}));
+const flies=Array.from({length:60},(_,i)=>{const g=new T3.Group(),l=new T3.Mesh(wingGeo,wingMats[i%3]),r=l.clone();r.scale.x=-1;g.add(l,r);
+ g.u={x:R(15,-15),y:R(5,2.5),z:R(15,-15),p:R(7),l,r};g.scale.setScalar(R(.9,.45));g.rotation.y=R(6.28);scene.add(g);return g});
+
+const glow=canvasTex(x=>{const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'#fff');g.addColorStop(.25,'#fff9');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,128,128)});
+function points(n,fill,opts){const g=new T3.BufferGeometry(),p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set(fill(),i*3);
+ g.setAttribute('position',new T3.BufferAttribute(p,3));const o=new T3.Points(g,new T3.PointsMaterial({map:glow,transparent:true,depthWrite:false,...opts}));o.frustumCulled=false;return o}
+scene.add(points(700,()=>{const a=R(6.28),h=R(1,.04),r=Math.sqrt(1-h*h)*220;return[Math.cos(a)*r,h*220-30,Math.sin(a)*r]},{size:2,fog:false}));
+const fire=points(220,()=>[R(22,-22),R(8,1),R(22,-22)],{size:.7,color:0xffdf70,blending:T3.AdditiveBlending});scene.add(fire);
+const moon=new T3.Sprite(new T3.SpriteMaterial({map:glow,transparent:true,fog:false,depthWrite:false}));cam.add(moon);
+moon.material.map=canvasTex(x=>{const h=x.createRadialGradient(64,64,28,64,64,64);h.addColorStop(0,'#cfd8ff88');h.addColorStop(1,'#cfd8ff00');x.fillStyle=h;x.fillRect(0,0,128,128);
+ x.beginPath();x.arc(64,64,30,0,7);x.fillStyle='#fbf6e6';x.fill();x.clip();for(let i=0;i<45;i++){x.fillStyle='#8d8a9a2e';x.beginPath();x.arc(R(94,34),R(94,34),R(9,1),0,7);x.fill()}});
+
+// petals and tiny daisies, animated on the graphics chip
+const atlas=document.createElement('canvas');atlas.width=256;atlas.height=128;{const x=atlas.getContext('2d');
+ const leaf=(cx,cy,a,l,w)=>{x.save();x.translate(cx,cy);x.rotate(a);const g=x.createLinearGradient(0,0,l,0);g.addColorStop(0,'#e58a00');g.addColorStop(.55,'#ffd60a');g.addColorStop(1,'#fff59a');x.fillStyle=g;
+  x.beginPath();x.moveTo(0,0);x.bezierCurveTo(l*.3,-w,l,-w,l,0);x.bezierCurveTo(l,w,l*.3,w,0,0);x.fill();x.strokeStyle='#b8700055';x.beginPath();x.moveTo(5,0);x.lineTo(l*.8,0);x.stroke();x.restore()};
+ leaf(8,64,0,112,42);for(let i=0;i<18;i++)leaf(192,64,i*.349,i%2?52:62,11);
+ const g=x.createRadialGradient(187,59,2,192,64,20);g.addColorStop(0,'#d99a1c');g.addColorStop(1,'#4a2800');x.fillStyle=g;x.beginPath();x.arc(192,64,19,0,7);x.fill();
+ x.fillStyle='#ffd36a';for(let i=8;i<50;i++){const r=17*Math.sqrt(i/50),a=i*2.4;x.fillRect(192+r*Math.cos(a),64+r*Math.sin(a),1.6,1.6)}}
+const N=2600,tg=[],st=[],org=[];
+for(let i=0;i<N;i++){const e=i<600,[x,y]=heart(e?i/600*6.283:R(6.283)),k=e?R(1.02,.98):Math.pow(R(),.4);
+ tg.push(x*k,y*k+2,e||R()<.2?1:0);st.push(R(6.283),R(34,4),R(7),R(1.25,.75));const p=stems[i%stems.length];org.push(p.x+R(.6,-.6),p.y,p.z+R(.6,-.6))}
+const sg=new T3.BufferGeometry();sg.setAttribute('position',new T3.Float32BufferAttribute(new Float32Array(N*3),3));
+sg.setAttribute('tg',new T3.Float32BufferAttribute(tg,3));sg.setAttribute('st',new T3.Float32BufferAttribute(st,4));
+sg.setAttribute('org',new T3.Float32BufferAttribute(org,3));
+const u={t:{value:0},map:{value:new T3.CanvasTexture(atlas)},T:{value:0},k:{value:0},S:{value:.3},hH:{value:9},px:{value:1000},o:{value:0},beat:{value:1}};
+const storm=new T3.Points(sg,new T3.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,
+ vertexShader:`attribute vec3 tg,org;attribute vec4 st;uniform float T,t,S,hH,px,beat;varying float a,kd,sh,fl;
+ void main(){float l=smoothstep(0.,2.6,t-9.6-length(org.xz)*.07-fract(st.z*3.7)*.5),k=smoothstep(0.,2.8,t-12.8-fract(st.z*7.3)*1.8);
+ float an=l*(2.5+st.y*.05)+max(t-10.,0.)*.25,c=cos(an),s=sin(an);vec3 w=org;w.xz=mat2(c,s,-s,c)*w.xz*(1.+l*sin(st.x)*.25);w.y+=l*l*(2.+st.y*.3)+sin(T*2.+st.z)*l*.5;
+ vec4 B=vec4(tg.xy*S*beat+vec2(sin(T*1.5+st.z),cos(T*1.3+st.z))*.03+vec2(0.,hH*.08),-20.,1.);vec4 v=mix(viewMatrix*vec4(w,1.),B,k);
+ v.xy+=vec2(cos(st.x+k*4.),sin(st.x+k*4.))*sin(k*3.1416)*hH*.25;gl_Position=projectionMatrix*v;kd=tg.z;a=st.z+T*(1.-k)*2.5;
+ fl=mix(abs(cos(T*(3.+st.y*.1)+st.x)),1.,max(k*k,kd*.6));sh=(.72+.28*fl)*(.9+.1*sin(T*2.+st.z));
+ gl_PointSize=min(mix(.55,S*(kd>.5?2.5:1.9),k)*st.w*px/max(-v.z,3.),px*.07)*smoothstep(0.,.15,l);}`,
+ fragmentShader:`uniform sampler2D map;uniform float o;varying float a,kd,sh,fl;
+ void main(){vec2 q=gl_PointCoord-.5;float c=cos(a),s=sin(a);q=mat2(c,-s,s,c)*q;q.x/=max(fl,.22);q+=.5;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)discard;
+ vec4 x=texture2D(map,vec2(q.x*.5+kd*.5,q.y));if(x.a<.3)discard;gl_FragColor=vec4(x.rgb*sh,x.a*o);}`}));
+storm.frustumCulled=false;storm.renderOrder=2;cam.add(storm);
+const halo=new T3.Sprite(new T3.SpriteMaterial({map:glow,color:0xffb300,transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false,blending:T3.AdditiveBlending}));halo.renderOrder=1;cam.add(halo);
+const fa=[];for(let b=0;b<6;b++)for(let i=0;i<110;i++)fa.push(b,R(6.283),R(1,.5));
+const fg=new T3.BufferGeometry();fg.setAttribute('position',new T3.Float32BufferAttribute(new Float32Array(fa.length),3));fg.setAttribute('f',new T3.Float32BufferAttribute(fa,3));
+const fu={t:u.t,px:u.px,hH:u.hH,hW:{value:5}};
+const works=new T3.Points(fg,new T3.ShaderMaterial({uniforms:fu,transparent:true,depthTest:false,depthWrite:false,blending:T3.AdditiveBlending,
+ vertexShader:`attribute vec3 f;uniform float t,px,hW,hH;varying float al,hue;
+ void main(){float start=20.9+f.x*.55,age=mod(t-start,3.3);vec2 c=vec2((fract(f.x*.618+.2)-.5)*1.5*hW,hH*(.42+.38*fract(f.x*.37)));
+ vec2 p=c+vec2(cos(f.y),sin(f.y))*(1.-exp(-age*3.))*f.z*hH*.3-vec2(0.,age*age*.25);al=step(start,t)*max(0.,1.-age/1.9);hue=mod(f.x,3.);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,-20.,1.);gl_PointSize=px*.006*(1.+al);}`,
+ fragmentShader:`varying float al,hue;void main(){vec3 c=hue<1.?vec3(1.,.82,.2):hue<2.?vec3(1.,.95,.8):vec3(1.,.5,.7);gl_FragColor=vec4(c,al*smoothstep(.5,0.,length(gl_PointCoord-.5)));}`}));
+works.frustumCulled=false;cam.add(works);
+let ac,bus,timer,start=null,last=0,slow=0,frames=0,ratio=cap;
+function music(){clearInterval(timer);try{if(!ac){ac=new AudioContext();bus=ac.createGain();const d=ac.createDelay(),f=ac.createGain();d.delayTime.value=.33;f.gain.value=.35;bus.connect(ac.destination);bus.connect(d);d.connect(f);f.connect(d);f.connect(ac.destination)}ac.resume()}catch(e){return}
+ const notes=[0,7,12,16,19,16,12,7,-3,4,9,12,16,12,9,4,-7,0,5,9,12,9,5,0,-5,2,7,11,14,11,7,2];let i=0;
+ timer=setInterval(()=>{const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.value=392*2**(notes[i++%32]/12);
+  v.gain.setValueAtTime(.09,t);v.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(v).connect(bus);o.start(t);o.stop(t+1.5)},330)}
+$('go').onclick=()=>{start=performance.now();music();$('go').hidden=true};
+
+ren.render(scene,cam);
+ren.setAnimationLoop(now=>{
+ const t=start===null?0:(now-start)/1000,s=now/1000,tan=Math.tan(cam.fov*Math.PI/360);
+ const rise=ease((t-8)/3),hide=ease((t-12)/2.5),D=19/(Math.tan(.4363)*Math.min(cam.aspect,1));
+ // time, tilt, distance, turn, lens
+ const K=[[0,1.3,D*1.12,-.5,50],[3,1.5,D,0,50],[6,.62,19,2.2,58],[8.6,.4,14,3.6,52],[11,.45,17,4.7,50],[14,.95,30,5.5,50],[19,1,32,5.8,50]];
+ let n=0;while(n<K.length-2&&t>K[n+1][0])n++;const a=K[n],b=K[n+1],h=b[0]-a[0],f=Math.min(1,(t-a[0])/h),f2=f*f,f3=f2*f;
+ const slope=(i,j)=>i&&i<K.length-1?(K[i+1][j]-K[i-1][j])/(K[i+1][0]-K[i-1][0]):0;
+ const[pitch,dist,yaw,fov]=[1,2,3,4].map(j=>(2*f3-3*f2+1)*a[j]+(f3-2*f2+f)*h*slope(n,j)+(3*f2-2*f3)*b[j]+(f3-f2)*h*slope(n+1,j));
+ cam.fov=fov;cam.updateProjectionMatrix();
+ cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.position.x+=Math.sin(s*.5)*.15;cam.lookAt(0,1,0);
+ grow.value=t*1.1;
+ scene.fog.near=mix(dist+8,0,hide);scene.fog.far=mix(dist+55,1,hide);
+ for(const f of flies){const u=f.u;f.visible=hide<.9;f.position.set(u.x+Math.sin(s*.8+u.p)*2,u.y+Math.sin(s*2+u.p)*.6+rise*3,u.z+Math.cos(s*.6+u.p)*2);
+  const flap=Math.sin(s*11+u.p)*1.1;u.l.rotation.z=flap;u.r.rotation.z=-flap}
+ fire.material.opacity=(.6+.4*Math.sin(s*3))*(1-hide);
+ const halfH=20*Math.tan(cam.fov*Math.PI/360),halfW=halfH*cam.aspect;
+ moon.position.set(halfW*.55,halfH*.68,-20);moon.scale.setScalar(halfH*.32);moon.material.opacity=ease((t-7)/2)*(1-hide);
+
+ storm.visible=t>9.6;
+ const settle=ease((t-13)/4),S=Math.min(halfW*1.75/32,halfH*1.25/29),beat=1+.035*Math.max(0,Math.sin(t*4.5))**8*settle;
+ u.T.value=s%1000;u.k.value=settle;u.S.value=S;u.hH.value=halfH;u.beat.value=beat;u.o.value=1;u.t.value=t;fu.hW.value=halfW;u.px.value=ren.domElement.height/(2*Math.tan(cam.fov*Math.PI/360));
+ halo.position.set(0,halfH*.08,-20.1);halo.scale.setScalar(S*52*beat);halo.material.opacity=.3*ease((t-15)/2)+.5*Math.exp(-(((t-17.4)*2.2)**2));
+ wind.value=s%1000;for(const m of garden)m.visible=hide<.98;
+ // lower the resolution if the phone is struggling
+ if(last){slow+=Math.min(now-last,100);if(++frames===60){if(slow/60>24&&ratio>.7){ratio-=.25;ren.setPixelRatio(ratio);size()}slow=frames=0}}last=now;
+ $('a').classList.toggle('on',t>2&&t<10.5);
+ $('b').textContent=t<20.5?'I’m glad I’m getting to know you':'Happy New Year'+(HER_NAME?', '+HER_NAME:'');
+ $('b').classList.toggle('on',t>16.8&&(t<19.6||t>20.9));
+ if(t>23&&$('go').hidden){$('go').textContent='Watch again';$('go').hidden=false}
+ ren.render(scene,cam);
+});
+</script>
+</body>
+</html>
